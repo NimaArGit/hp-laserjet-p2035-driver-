@@ -1,0 +1,38 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify checksums
+        run: sha256sum -c SHA256SUMS.txt
+
+      - name: Build release archives
+        run: |
+          mkdir -p dist
+          zip -r dist/hp-p2035-windows-x64.zip windows/ SHA256SUMS.txt LICENSE SECURITY.md
+          tar -czf dist/hp-p2035-macos.tar.gz macos/ LICENSE
+          tar -czf dist/hp-p2035-linux.tar.gz linux/ LICENSE
+          cp SHA256SUMS.txt dist/SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/hp-p2035-windows-x64.zip
+            dist/hp-p2035-macos.tar.gz
+            dist/hp-p2035-linux.tar.gz
+            dist/SHA256SUMS.txt
+          generate_release_notes: true

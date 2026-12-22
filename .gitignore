@@ -1,0 +1,12 @@
+# Legacy & local-only installers (never commit)
+ljP2035-gdi-pnp-win64-en.exe
+/*.exe
+/*.bat
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.tmp
+*.bak

@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify shell scripts syntax and lint
+        run: |
+          bash -n macos/install.sh
+          bash -n linux/install.sh
+          shellcheck macos/install.sh linux/install.sh
+
+      - name: Verify SHA256SUMS for WHQL driver files
+        run: sha256sum -c SHA256SUMS.txt
+
+      - name: Privacy and hygiene check
+        run: |
+          if find . -maxdepth 2 -iname "*.bat" -not -path "./windows/*" -o -iname "*.exe" -not -path "./windows/driver/*" | grep -q .; then
+            echo "Forbidden binary or unrelated script detected!"
+            exit 1
+          fi
+          if grep -rnE "C:\\\\Users\\\\|H:\\\\printer" --exclude-dir=.git --exclude-dir=windows/driver .; then
+            echo "Local personal path detected!"
+            exit 1
+          fi
+
+  validate-powershell:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate PowerShell syntax
+        shell: pwsh
+        run: |
+          foreach ($file in @("windows/install.ps1", "windows/uninstall.ps1")) {
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $file), [ref]$null, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) {
+              $errors | Format-Table
+              exit 1
+            }
+          }
+          Write-Host "All PowerShell scripts parsed with 0 errors."
