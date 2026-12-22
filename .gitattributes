@@ -1,0 +1,8 @@
+# Preserve exact byte-for-byte WHQL driver files (prevents CRLF->LF corruption of HP203064.CAT signatures)
+windows/driver/** binary
+
+# Enforce consistent line endings for scripts
+*.sh text eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+SHA256SUMS.txt text eol=lf
